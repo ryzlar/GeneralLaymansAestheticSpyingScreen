@@ -26,6 +26,7 @@
     "LevelWeatherMixin",
     "LivingEntityRendererMixin",
     "MinecraftMixin",
+    "RenderSectionManagerAccessor",
     "RenderSectionRegionMixin",
     "SectionOcclusionGraphAccessor",
     "SkyRendererMixin",
