@@ -25,6 +25,19 @@ public final class RendererMods
                 .orElse(false);
     }
 
+    /** True if Create Fly is installed, going by its built-in Flywheel (other versions of Create have the same mod id). */
+    public static boolean createFly()
+    {
+        return FabricLoader.getInstance().isModLoaded("create")
+                && hasClass("com.zurrtum.create.client.flywheel.api.visualization.VisualizationManager");
+    }
+
+    /** True if there is such a class. It is only looked for, not loaded. */
+    public static boolean hasClass(String name)
+    {
+        return RendererMods.class.getClassLoader().getResource(name.replace('.', '/') + ".class") != null;
+    }
+
     /** The installed mod that replaces vanilla's chunk rendering, or null. */
     @Nullable
     public static String replacing()

@@ -49,7 +49,7 @@ import java.util.UUID;
  */
 public class GlassClientGameTest implements FabricClientGameTest
 {
-    private static final Logger LOGGER = LoggerFactory.getLogger("glass-test");
+    static final Logger LOGGER = LoggerFactory.getLogger("glass-test");
 
     private static final BlockPos PROJECTOR = new BlockPos(0, -58, 0);
     private static final BlockPos LEVER = new BlockPos(0, -58, -1);
@@ -76,7 +76,7 @@ public class GlassClientGameTest implements FabricClientGameTest
      * Waits for the chunks around the player to be drawn. That wait sometimes times out on a busy machine (all the views
      * this test opens keep the chunk builder busy); then just give it a few more seconds instead of failing.
      */
-    private static void settle(TestSingleplayerContext singleplayer, ClientGameTestContext context)
+    static void settle(TestSingleplayerContext singleplayer, ClientGameTestContext context)
     {
         try
         {
@@ -89,7 +89,7 @@ public class GlassClientGameTest implements FabricClientGameTest
         }
     }
 
-    private static void check(boolean condition, String message)
+    static void check(boolean condition, String message)
     {
         if(!condition)
         {
@@ -425,7 +425,7 @@ public class GlassClientGameTest implements FabricClientGameTest
         context.waitTicks(5);
     }
 
-    private static ServerPlayer player(MinecraftServer server)
+    static ServerPlayer player(MinecraftServer server)
     {
         return server.getPlayerList().getPlayers().getFirst();
     }
@@ -1108,7 +1108,7 @@ public class GlassClientGameTest implements FabricClientGameTest
     }
 
     /** Makes a channel at the terminal at {@code pos}, like the camera screen does. Returns its id. */
-    private static String create(MinecraftServer server, BlockPos pos, String name, String password)
+    static String create(MinecraftServer server, BlockPos pos, String name, String password)
     {
         GlassNetworkManager.Result result = GlassNetworkManager.createChannel(player(server), terminal(server, pos), name, password);
         check(result.ok(), "channel " + name + " created");
@@ -1116,7 +1116,7 @@ public class GlassClientGameTest implements FabricClientGameTest
     }
 
     /** Tunes the projector at {@code pos}, like the projector screen does. */
-    private static void tune(MinecraftServer server, BlockPos pos, String channelId)
+    static void tune(MinecraftServer server, BlockPos pos, String channelId)
     {
         GlassNetworkData data = GlassNetworkManager.data(server);
         GlassProjectorBlockEntity projector = (GlassProjectorBlockEntity)server.overworld().getBlockEntity(pos);
@@ -1153,6 +1153,11 @@ public class GlassClientGameTest implements FabricClientGameTest
             server.runCommand("gamerule doDaylightCycle false");
             server.runCommand("gamerule doWeatherCycle false");
             server.runCommand("weather clear");
+            if("create".equals(System.getenv("GLASS_TEST_ONLY")))
+            {
+                GlassCreateTest.run(singleplayer, context, server);
+                return;
+            }
             if("culling".equals(System.getenv("GLASS_TEST_ONLY")))
             {
                 culling(singleplayer, context, server);

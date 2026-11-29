@@ -29,6 +29,10 @@ public class GlassMixinPlugin implements IMixinConfigPlugin
     /** Mixins into Distant Horizons, only when it is installed. */
     private static final Set<String> DISTANT_HORIZONS_ONLY = Set.of("DistantHorizonsRenderMixin", "DistantHorizonsFogMixin", "DistantHorizonsCloudsMixin");
 
+    /** Mixins into the Flywheel in Create Fly, only when it is installed, each only if what it goes into is there. */
+    private static final Set<String> CREATE_FLY_ONLY = Set.of("FlywheelCullMixin", "FlywheelDepthMixin", "FlywheelEngineMixin",
+            "FlywheelManagerMixin", "FlywheelVisualsMixin");
+
     @Override
     public void onLoad(String mixinPackage)
     {
@@ -67,6 +71,10 @@ public class GlassMixinPlugin implements IMixinConfigPlugin
         if(DISTANT_HORIZONS_ONLY.contains(name))
         {
             return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("distanthorizons");
+        }
+        if(CREATE_FLY_ONLY.contains(name))
+        {
+            return RendererMods.createFly() && RendererMods.hasClass(targetClassName);
         }
         return true;
     }
