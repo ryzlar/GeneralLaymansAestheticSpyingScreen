@@ -48,8 +48,8 @@ public class HoloCubeEntity extends Entity
     public static final float WAVE_SPEED = 0.12F;
     /** How long a scan takes (ticks). */
     public static final int SCAN_TICKS = 100;
-    /** How often the scan pings, in ticks. */
-    private static final int SWEEP_TICKS = 22;
+    /** How often the scan pulses, in ticks: an even beat that ends with the sound of it being done. */
+    private static final int SWEEP_TICKS = 20;
     /** How long picking it up takes while it projects (the room shrinks back into it first), in ticks. */
     public static final int PACK_TICKS = 70;
 
@@ -254,10 +254,10 @@ public class HoloCubeEntity extends Entity
         {
             finishScan();
         }
-        else if(scanning() && scanAge % SWEEP_TICKS == SWEEP_TICKS / 2)
+        else if(scanning() && scanAge % SWEEP_TICKS == 0)
         {
-            //A sonar ping now and then, rising as the scan goes on.
-            level().playSound(null, getX(), getY(), getZ(), ryzlar.glass.GlassSounds.SCAN_SWEEP, SoundSource.NEUTRAL, 0.6F, 0.9F + 0.35F * scanAge / SCAN_TICKS);
+            //A steady pulse.
+            level().playSound(null, getX(), getY(), getZ(), ryzlar.glass.GlassSounds.SCAN_SWEEP, SoundSource.NEUTRAL, 0.6F, 1F);
         }
     }
 

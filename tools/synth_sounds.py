@@ -1,4 +1,5 @@
 """Synthesizes the GLASS sounds: a "nano" family of granular sparkles, filtered noise, glassy bells and soft reverb.
+The holo cube's sounds are in synth_holo_sounds.py.
 
 Usage: python tools/synth_sounds.py src/main/resources/assets/generallaymansaestheticspyingscreen/sounds
 (needs numpy, soundfile and ffmpeg with libvorbis)."""
@@ -207,67 +208,6 @@ def field_rise():
     finish(reverb(buf, 1.8, 0.3, 4000), 'field_rise')
 
 
-# ---- The holo cube ----
-
-def scan_start():
-    dur = 1.5
-    buf = silence(dur)
-    up = sine_sweep(180, 1400, 0.55)
-    fm = np.sin(2 * np.pi * np.cumsum(180 * (1400 / 180) ** np.linspace(0, 1, len(up)) + 30 * np.sin(2 * np.pi * 18 * t(0.55))) / SR)
-    place(buf, (up * 0.5 + fm * 0.5) * env_adsr(len(up), 0.05, 0.2, 0.8, 0.12) * 0.4, 0)
-    place(buf, svf(noise(0.02), 3000, 1, 'bp') * 0.6, 0.55)
-    ping = bell(1567.98, 1.0, 0.45, ((1, 1.0), (2.0, 0.25), (3.01, 0.08)))
-    place(buf, ping * 0.6, 0.56)
-    finish(reverb(buf, 1.8, 0.4, 5000), 'scan_start')
-
-
-def scan_sweep():
-    dur = 1.0
-    buf = silence(dur)
-    ping = bell(1174.7, 0.8, 0.28, ((1, 1.0), (1.5, 0.3), (2.0, 0.15)))
-    place(buf, ping * 0.5, 0.0)
-    place(buf, sparkle(0.45, 2500, 6000, 18, lambda p: 1 - p, 0.2, (0.008, 0.02)) * 0.25, 0.08)
-    finish(reverb(buf, 1.6, 0.45, 4500), 'scan_sweep')
-
-
-def scan_complete():
-    dur = 1.8
-    buf = silence(dur)
-    for i, f in enumerate((880.0, 1108.7, 1318.5, 1760.0)):
-        place(buf, bell(f, 1.2, 0.5) * (0.5 if i < 3 else 0.4), i * 0.085)
-    place(buf, sparkle(0.8, 3000, 7000, 50, lambda p: 1 - p) * 0.2, 0.3)
-    finish(reverb(buf, 2.0, 0.4, 6000), 'scan_complete')
-
-
-def sim_open():
-    dur = 3.0
-    buf = silence(dur)
-    x = t(dur)
-    chord = (220.0, 277.18, 329.63, 440.0, 554.37)
-    pad = sum(np.sin(2 * np.pi * f * (1 + 0.003 * np.sin(2 * np.pi * 4.5 * x)) * x + k) + 0.5 * np.sin(2 * np.pi * f * 1.003 * x)
-              for k, f in enumerate(chord)) / len(chord)
-    place(buf, pad * env_adsr(len(x), 1.1, 0.5, 0.6, 1.2) * 0.45, 0)
-    n = pink(2.0)
-    place(buf, svf(n, 200 * (5000 / 200) ** np.linspace(0, 1, len(n)), 1.4, 'bp') * env_adsr(len(n), 1.4, 0.2, 0.0, 0.4) * 1.2, 0)
-    place(buf, sparkle(1.6, 1500, 6000, 120, lambda p: np.sin(np.pi * p)) * 0.3, 0.4)
-    place(buf, bell(880.0, 1.4, 0.6) * 0.35, 1.45)
-    finish(reverb(buf, 2.6, 0.45, 4500), 'sim_open')
-
-
-def sim_close():
-    dur = 2.5
-    buf = silence(dur)
-    x = t(dur)
-    bend = 1 - 0.18 * np.linspace(0, 1, len(x)) ** 2
-    chord = (220.0, 277.18, 329.63, 440.0)
-    pad = sum(np.sin(2 * np.pi * np.cumsum(f * bend) / SR + k) for k, f in enumerate(chord)) / len(chord)
-    place(buf, pad * env_adsr(len(x), 0.08, 0.4, 0.5, 1.6) * 0.45, 0)
-    n = pink(1.8)
-    place(buf, svf(n, 5000 * (180 / 5000) ** np.linspace(0, 1, len(n)), 1.4, 'bp') * env_adsr(len(n), 0.1, 0.3, 0.5, 1.2) * 1.1, 0)
-    place(buf, sparkle(1.4, 6000, 900, 90, lambda p: 1 - p) * 0.28, 0.05)
-    finish(reverb(buf, 2.4, 0.45, 4000), 'sim_close')
-
-
 # ---- Little things ----
 
 def ui_click():
@@ -328,6 +268,6 @@ def alert():
 ONLY = sys.argv[2:] if len(sys.argv) > 2 else None
 
 os.makedirs(OUT, exist_ok=True)
-for f in (nano_assemble, nano_dissolve, cloak_engage, field_rise, scan_start, scan_sweep, scan_complete, sim_open, sim_close, ui_click, ui_open, ripple, alert, field_pass):
+for f in (nano_assemble, nano_dissolve, cloak_engage, field_rise, ui_click, ui_open, ripple, alert, field_pass):
     if ONLY is None or f.__name__ in ONLY:
         f()
