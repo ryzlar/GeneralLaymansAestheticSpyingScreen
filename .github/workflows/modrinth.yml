@@ -31,7 +31,7 @@ jobs:
           ls -l dist
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name,body > release.json
           jar=$(ls dist/*.jar | head -n 1)
-          version=$(basename "$jar" .jar | sed 's/^GeneralLaymansAestheticSpyingScreen-//')
+          version=$(basename "$jar" .jar | sed 's/^GLASS-2-//')
           echo "JAR=$jar" >> "$GITHUB_ENV"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "NAME=$(jq -r .name release.json)" >> "$GITHUB_ENV"

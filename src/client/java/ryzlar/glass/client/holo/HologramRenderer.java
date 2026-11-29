@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
@@ -25,12 +26,16 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import ryzlar.glass.GlassRegistry;
+import ryzlar.glass.client.CreateCompat;
 import ryzlar.glass.client.render.GlassRenderTypes;
+import ryzlar.glass.holo.HoloProjectionData;
 import ryzlar.glass.holo.HoloProjectorBlockEntity;
 import ryzlar.glass.holo.ProjectionRef;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Draws a holo projector's hologram.
@@ -194,6 +199,18 @@ public class HologramRenderer implements BlockEntityRenderer<HoloProjectorBlockE
         return buildMesh(level, projection, placement, sources, waveOrigin, tintPos, simulationEdge, 0F, -1F);
     }
 
+    /** Where the scan has block entities, in its own blocks. */
+    private static Set<BlockPos> standIns(HoloClient.ClientProjection projection)
+    {
+        Set<BlockPos> places = new HashSet<>();
+        for(CompoundTag saved : projection.blockEntities())
+        {
+            saved.getIntArray(HoloProjectionData.Projection.LOCAL_POS).filter(local -> local.length == 3)
+                    .ifPresent(local -> places.add(new BlockPos(local[0], local[1], local[2])));
+        }
+        return places;
+    }
+
     /**
      * The same, for a holo cube's ball: {@code ballRadius} (if over 0) puts the edge that falls apart round the ball (from
      * the pivot block's centre) instead of round the box; {@code daylight} (if 0 or more) lights it with the light it was
@@ -210,6 +227,8 @@ public class HologramRenderer implements BlockEntityRenderer<HoloProjectorBlockE
         PoseStack pose = new PoseStack();
         RandomSource random = RandomSource.create();
         List<BlockModelPart> parts = new ArrayList<>();
+        //In a holo cube these are drawn as stand-ins too (see HoloCubeRenderer).
+        Set<BlockPos> standIns = ballRadius > 0F ? standIns(projection) : Set.of();
         double turn = placement.turn() * Math.PI / 2D;
         double cos = Math.cos(turn), sin = Math.sin(turn);
         float scale = placement.scale();
@@ -239,6 +258,10 @@ public class HologramRenderer implements BlockEntityRenderer<HoloProjectorBlockE
                         continue;
                     }
                     BlockPos pos = new BlockPos(x, y, z);
+                    if(standIns.contains(pos) && CreateCompat.drawnByBlockEntity(state))
+                    {
+                        continue;
+                    }
                     parts.clear();
                     random.setSeed(state.getSeed(pos));
                     mc.getBlockRenderer().getBlockModel(state).collectParts(random, parts);

@@ -29,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import ryzlar.glass.Glass;
 import ryzlar.glass.blockentity.GlassProjectorBlockEntity;
+import ryzlar.glass.client.CreateCompat;
 import ryzlar.glass.client.GlassClientState;
 
 /**
@@ -93,7 +94,7 @@ public final class CloakWall
     /** How an entity is drawn (asked while the game picks what to draw). */
     public static int entityRule(Entity entity)
     {
-        if(SpyViewRenderer.INSTANCE.isRendering() || !ViewBackend.current().drawsViews())
+        if(SpyViewRenderer.INSTANCE.isRendering() || !ViewBackend.current().drawsViews() || CreateCompat.isContraption(entity))
         {
             return DEFAULT;
         }
@@ -111,6 +112,27 @@ public final class CloakWall
             }
         }
         return DEFAULT;
+    }
+
+    /**
+     * True if a cloak hides all of this entity, for mods that draw entities their own way (see {@link CreateCompat}). One
+     * crossing a wall is not: it is cut off there. A contraption is never cut off (its box is far bigger than what it is
+     * made of): it goes by where it is attached.
+     */
+    public static boolean hidesWhole(Entity entity)
+    {
+        if(ViewBackend.current().drawsViews() && !CreateCompat.isContraption(entity))
+        {
+            AABB body = entity.getBoundingBox();
+            for(AABB wall : CloakHider.fieldWalls())
+            {
+                if(wall.intersects(body))
+                {
+                    return contains(wall, body);
+                }
+            }
+        }
+        return CloakHider.hidesEntity(entity.getX(), entity.getY(), entity.getZ());
     }
 
     private static boolean contains(AABB outer, AABB inner)
@@ -279,7 +301,7 @@ public final class CloakWall
             {
                 continue;
             }
-            for(Entity entity : level.getEntities((Entity)null, field.inflate(1D), e -> !e.isSpectator()))
+            for(Entity entity : level.getEntities((Entity)null, field.inflate(1D), e -> !e.isSpectator() && !CreateCompat.isContraption(e)))
             {
                 Vec3 at = entity.getPosition(partial);
                 AABB body = entity.getBoundingBox().move(at.subtract(entity.position()));

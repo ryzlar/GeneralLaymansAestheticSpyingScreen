@@ -3,7 +3,9 @@ package ryzlar.glass.client.mixin;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
+import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
+import net.caffeinemc.mods.sodium.client.render.chunk.TaskQueueType;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.trigger.CameraMovement;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
 import net.caffeinemc.mods.sodium.client.util.FogParameters;
@@ -19,11 +21,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ryzlar.glass.client.render.SpyViewRenderer;
 
+import java.util.ArrayDeque;
+import java.util.Map;
+
 /**
  * The Sodium view backend: a screen's or cloak's view is drawn by Sodium's own renderer, from the view's camera. Sodium
  * works out what is visible right then (on this thread), so the view only has to keep Sodium from taking it for the
  * player having moved: while a view draws, no translucent re-sorting is set off and chunk builds stay ordered round the
- * player (and uploading them is left to the player's frame); afterwards Sodium's idea of the camera is put back, and
+ * player (and starting and uploading them is left to the player's frame, which also starts what only a view needs);
+ * afterwards Sodium's idea of the camera is put back, and
  * what is visible is worked out again for the player. Only applied with Sodium (see GlassMixinPlugin).
  */
 @Mixin(value = SodiumWorldRenderer.class, remap = false)
@@ -51,6 +57,10 @@ public abstract class SodiumWorldRendererMixin
     private Matrix4f glass$playerProjection;
     @Unique
     private FogParameters glass$playerFog;
+
+    /** What this frame's views need built: never built yet, and changed since. */
+    @Unique
+    private final ArrayDeque<RenderSection> glass$newForViews = new ArrayDeque<>(), glass$changedForViews = new ArrayDeque<>();
 
     @Inject(method = "setupTerrain", at = @At("HEAD"))
     private void glass$viewStart(Camera camera, Viewport viewport, FogParameters fog, boolean spectator, boolean updateImmediately,
@@ -108,7 +118,21 @@ public abstract class SodiumWorldRendererMixin
             target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager;updateChunks(Z)V"))
     private boolean glass$noChunkUpdatesForView(RenderSectionManager manager, boolean updateImmediately)
     {
-        return !SpyViewRenderer.INSTANCE.isRendering();
+        //Sodium only builds what it last found to be in sight, so what only a view sees was never built, or never built
+        //again after a change. It goes to the back of the player's lists: the player's own comes first, and Sodium still
+        //limits how much it does in a frame. It skips what is built by then, or gone.
+        Map<TaskQueueType, ArrayDeque<RenderSection>> tasks = ((RenderSectionManagerAccessor)manager).glass$getTaskLists();
+        if(SpyViewRenderer.INSTANCE.isRendering())
+        {
+            tasks.forEach((type, sections) -> (type == TaskQueueType.INITIAL_BUILD ? glass$newForViews : glass$changedForViews).addAll(sections));
+            return false;
+        }
+        //Changes in a view can always wait: the player's frame must not.
+        tasks.get(TaskQueueType.ALWAYS_DEFER).addAll(glass$changedForViews);
+        tasks.get(TaskQueueType.INITIAL_BUILD).addAll(glass$newForViews);
+        glass$changedForViews.clear();
+        glass$newForViews.clear();
+        return true;
     }
 
     @WrapWithCondition(method = "setupTerrain", at = @At(value = "INVOKE",

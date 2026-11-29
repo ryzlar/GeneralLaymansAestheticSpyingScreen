@@ -90,6 +90,8 @@ The exact grids are in the GLASS Tome (and in any recipe viewer).
 - **Xaero's Minimap** and **Xaero's World Map** work: a cloaked build does not show on the map from outside the cloak.
 - **JourneyMap** works the same way: a cloaked build does not show on its minimap or fullscreen map from outside.
 - **Entity Culling** works: mobs behind a wall still show on camera screens and through cloaks.
+- **Create Fly** works: its machines and contraptions show on camera screens and in the holo cube, and cloaks hide them
+  (a contraption always as a whole). Not tested with a shader pack.
 
 ### Server settings
 
@@ -125,8 +127,9 @@ GLASS is licensed under the **GNU Lesser General Public License v3.0**, and so i
 Built with [Fabric API](https://github.com/FabricMC/fabric) (Apache 2.0), which is not included in the jar.
 [Sodium](https://github.com/CaffeineMC/sodium), [Iris](https://github.com/IrisShaders/Iris),
 [Distant Horizons](https://modrinth.com/mod/distanthorizons), [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap)
-[Xaero's World Map](https://modrinth.com/mod/xaeros-world-map), [JourneyMap](https://modrinth.com/mod/journeymap) and
-[Entity Culling](https://modrinth.com/mod/entityculling) are supported but not included.
+[Xaero's World Map](https://modrinth.com/mod/xaeros-world-map), [JourneyMap](https://modrinth.com/mod/journeymap),
+[Entity Culling](https://modrinth.com/mod/entityculling) and [Create Fly](https://modrinth.com/mod/create-fly) are
+supported but not included.
 
 ## Changes from the original
 
@@ -159,8 +162,9 @@ Tests:
   `GLASS_TEST_ONLY=stress` runs the stress test (many cloaks, a dedicated server joined twice, a scan bigger than one
   packet).
 - `./gradlew prodServer` / `./gradlew prodClient`: the built jar as players get it, on a real server or client.
-- Add `-PwithSodium`, `-PwithIris`, `-PwithDH`, `-PwithXaero`, `-PwithJM` or `-PwithEntityCulling` to a client run
-  to try it with Sodium, Iris, Distant Horizons, Xaero's Minimap and World Map, JourneyMap or Entity Culling.
+- Add `-PwithSodium`, `-PwithIris`, `-PwithDH`, `-PwithXaero`, `-PwithJM`, `-PwithEntityCulling` or `-PwithCreate` to a
+  client run to try it with Sodium, Iris, Distant Horizons, Xaero's Minimap and World Map, JourneyMap, Entity Culling
+  or Create Fly.
 
 The GLASS Tome's pages are written by `tools/tome_pages.py`, the icon and the tome's texture by
 `tools/make_icon.py` and `tools/make_tome_texture.py`.

@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import ryzlar.glass.client.CreateCompat;
 import ryzlar.glass.client.render.GlassRenderTypes;
 import ryzlar.glass.holo.CubeScan;
 import ryzlar.glass.holo.HoloBubbles;
@@ -249,7 +250,15 @@ public class HoloCubeRenderer extends EntityRenderer<HoloCubeEntity, HoloCubeRen
         hologram.replay(buffers.getBuffer(GlassRenderTypes.hologram(look)), poseStack.last(), state.radius, 1F);
         poseStack.popPose();
 
-        drawStandIns(state, poseStack, buffers, inside);
+        CreateCompat.setDrawingStandIns(true);
+        try
+        {
+            drawStandIns(state, poseStack, buffers, inside);
+        }
+        finally
+        {
+            CreateCompat.setDrawingStandIns(false);
+        }
 
         poseStack.pushPose();
         poseStack.translate(state.anchor.getX() - state.x, state.anchor.getY() - state.y, state.anchor.getZ() - state.z);

@@ -19,7 +19,7 @@ public class GlassMixinPlugin implements IMixinConfigPlugin
     /** Mixins only for vanilla's chunk rendering. */
     private static final Set<String> VANILLA_ONLY = Set.of("VanillaSectionsMixin", "LevelRendererAccessor", "SectionOcclusionGraphAccessor");
     /** Mixins into Sodium itself (the Sodium view backend), only with a Sodium version they were made for. */
-    private static final Set<String> SODIUM_ONLY = Set.of("SodiumWorldRendererMixin", "LevelSliceMixin");
+    private static final Set<String> SODIUM_ONLY = Set.of("SodiumWorldRendererMixin", "RenderSectionManagerAccessor", "LevelSliceMixin");
     /** Mixins into Xaero's Minimap, only when it is installed. */
     private static final Set<String> XAERO_MINIMAP_ONLY = Set.of("XaeroMinimapMixin");
     /** Mixins into Xaero's World Map, only when it is installed. */
@@ -28,6 +28,10 @@ public class GlassMixinPlugin implements IMixinConfigPlugin
     private static final Set<String> JOURNEYMAP_ONLY = Set.of("JourneyMapChunkMixin", "JourneyMapHeightMixin");
     /** Mixins into Distant Horizons, only when it is installed. */
     private static final Set<String> DISTANT_HORIZONS_ONLY = Set.of("DistantHorizonsRenderMixin", "DistantHorizonsFogMixin", "DistantHorizonsCloudsMixin");
+
+    /** Mixins into the Flywheel in Create Fly, only when it is installed, each only if what it goes into is there. */
+    private static final Set<String> CREATE_FLY_ONLY = Set.of("FlywheelCullMixin", "FlywheelDepthMixin", "FlywheelEngineMixin",
+            "FlywheelManagerMixin", "FlywheelVisualsMixin");
 
     @Override
     public void onLoad(String mixinPackage)
@@ -67,6 +71,10 @@ public class GlassMixinPlugin implements IMixinConfigPlugin
         if(DISTANT_HORIZONS_ONLY.contains(name))
         {
             return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("distanthorizons");
+        }
+        if(CREATE_FLY_ONLY.contains(name))
+        {
+            return RendererMods.createFly() && RendererMods.hasClass(targetClassName);
         }
         return true;
     }

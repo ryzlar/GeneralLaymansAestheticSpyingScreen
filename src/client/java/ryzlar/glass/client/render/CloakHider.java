@@ -13,6 +13,7 @@ import org.jetbrains.annotations.Nullable;
 import ryzlar.glass.GlassRegistry;
 import ryzlar.glass.blockentity.GlassBaseBlockEntity;
 import ryzlar.glass.blockentity.GlassProjectorBlockEntity;
+import ryzlar.glass.client.CreateCompat;
 import ryzlar.glass.client.GlassClientState;
 import ryzlar.glass.client.TerminalPlacement;
 
@@ -205,6 +206,12 @@ public final class CloakHider
     public static boolean hidesAnything()
     {
         return active.length > 0;
+    }
+
+    /** The hidden parts right now (never changed, replaced as a whole). */
+    public static Hidden[] parts()
+    {
+        return active;
     }
 
     /** True if an entity here is in a hidden part (it is not drawn). */
@@ -414,6 +421,7 @@ public final class CloakHider
         CLOAKS.putAll(wanted);
         publish(mc, level);
         CloakMapHider.tick(mc, level);
+        CreateCompat.tick(level);
     }
 
     /** How long a cloak takes to switch on: the field's walls rising, or the nano wave reaching the far glass, in ticks. */
@@ -716,5 +724,6 @@ public final class CloakHider
         fieldWalls = new AABB[0];
         CloakWall.clear();
         CloakMapHider.clear();
+        CreateCompat.clear();
     }
 }

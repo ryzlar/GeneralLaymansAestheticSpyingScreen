@@ -629,6 +629,13 @@ public final class SpyViewRenderer
         {
             return;
         }
+        //With a new view distance the game makes all its sections anew, in the first drawing of the world after it, and
+        //starts the visibility graph over. That must not be a view: it would be the view's graph, and the player's would
+        //keep the old sections for good (the world went missing further on). So it waits for the world to be drawn.
+        if(vanilla && levelRenderer.getLastViewDistance() != mc.options.getEffectiveRenderDistance())
+        {
+            return;
+        }
 
         //Offscreen target. A screen's image covers the whole screen, so screen-space sampling lines up. A steady cloak's
         //image covers only the part of the screen its glass takes up (cropMatrix stretches that part over the image),

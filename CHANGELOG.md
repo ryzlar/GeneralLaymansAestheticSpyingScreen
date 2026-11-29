@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.4.1+1.21.8
+
+Works together with 1.4.0: client and server do not both need to update. The client has the fixes, the Create Fly
+support and the new sounds; the server sets when the scan pulses, and at which pitch.
+
+### New
+
+- **Create Fly support**: Create's machines and contraptions now show on camera screens, cloaks hide them and bring
+  them back, and the holo cube shows their moving parts. A contraption is always hidden or shown as a whole. Crystal
+  holograms do not show chests and some moving parts. Create with a shader pack is not tested.
+
+### Changed
+
+- **New holo cube sounds**: scanning, and opening and closing the simulation, now sound shorter and calmer. The scan
+  has a steady pulse every second, and the last one no longer plays right before the scan is done.
+- The jar is now called `GLASS-2-<version>.jar`. Remove the old jar when you update.
+
+### Fixed
+
+- Without Sodium: changing the view distance with a camera screen or cloak nearby could make the world further away
+  go missing.
+- With Sodium: a camera screen could stay empty, or not show changed blocks, if only the camera could see that place.
+
 ## 1.4.0+1.21.8
 
 Client and server both need 1.4.0: a 1.3.0 client is told to update when it joins a 1.4.0 server.
