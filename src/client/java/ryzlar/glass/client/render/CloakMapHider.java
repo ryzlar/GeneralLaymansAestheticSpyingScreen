@@ -151,7 +151,8 @@ public final class CloakMapHider
         }
         long now = level.getGameTime();
         gameTime = now;
-        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        //Not the camera: in third person it can be inside a cloak while the player is outside it.
+        Vec3 eye = CloakHider.eye(mc);
         Map<String, Cloak> wanted = new HashMap<>();
         for(GlassProjectorBlockEntity master : GlassClientState.INSTANCE.loadedProjectors)
         {
