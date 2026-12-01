@@ -1,12 +1,16 @@
 package ryzlar.glass.client.render;
 
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -33,7 +37,8 @@ import java.util.Map;
  * A cloak field always hides its blocks this way. A cloak of glass blocks only with a shader pack: otherwise it keeps its
  * views, which show what lies behind the glass as seen through it.
  * <p>
- * Only for an eye outside it (inside, the base is there as always). Switching on and off without a shader pack, the
+ * Only from outside it (inside, the base is there as always). In third person the camera can be on the other side of a
+ * wall than who it follows: the base is only there if both are inside (see {@link #showsBase}). Switching on and off without a shader pack, the
  * cloak is drawn with its views as before (the walls rising, the nano wave), and hands over to this once that is done:
  * the views are kept a few ticks longer, until the chunks have been rebuilt without the hidden blocks. With a shader pack
  * there are no views, so the hiding itself is the animation: a field's build goes from the ground up as its walls would
@@ -232,6 +237,61 @@ public final class CloakHider
         return false;
     }
 
+    /**
+     * The world to stop the third person camera with, for someone looking from here: as it is drawn. What a cloak hides
+     * does not stop it (it would give away where the build is), and the made-up ground does. For someone in a hidden
+     * part it is the real world.
+     */
+    public static BlockGetter cameraWorld(BlockGetter level, Vec3 eye)
+    {
+        Hidden[] parts = active;
+        for(Hidden part : parts)
+        {
+            if(part.hidden.contains(eye))
+            {
+                return level;
+            }
+        }
+        return parts.length == 0 ? level : new ShownWorld(level);
+    }
+
+    /** A world as it is drawn, with {@link #state} in place of the real blocks. */
+    private record ShownWorld(BlockGetter level) implements BlockGetter
+    {
+        @Override
+        @Nullable
+        public BlockEntity getBlockEntity(BlockPos pos)
+        {
+            return state(pos.getX(), pos.getY(), pos.getZ()) != null ? null : level.getBlockEntity(pos);
+        }
+
+        @Override
+        public BlockState getBlockState(BlockPos pos)
+        {
+            BlockState instead = state(pos.getX(), pos.getY(), pos.getZ());
+            return instead != null ? instead : level.getBlockState(pos);
+        }
+
+        @Override
+        public FluidState getFluidState(BlockPos pos)
+        {
+            BlockState instead = state(pos.getX(), pos.getY(), pos.getZ());
+            return instead != null ? instead.getFluidState() : level.getFluidState(pos);
+        }
+
+        @Override
+        public int getHeight()
+        {
+            return level.getHeight();
+        }
+
+        @Override
+        public int getMinY()
+        {
+            return level.getMinY();
+        }
+    }
+
     /** The hidden boxes of cloak fields that hide their whole build from the eye right now (fully on, not switching). */
     public static AABB[] fieldWalls()
     {
@@ -284,7 +344,8 @@ public final class CloakHider
         }
         long now = level.getGameTime();
         boolean views = ViewBackend.current().drawsViews();
-        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
+        Vec3 eye = eye(mc);
         Map<String, Cloak> wanted = new HashMap<>();
         for(GlassProjectorBlockEntity master : GlassClientState.INSTANCE.loadedProjectors)
         {
@@ -322,7 +383,7 @@ public final class CloakHider
             }
             Cloak cloak = CLOAKS.get(key);
             boolean wasInside = cloak != null && cloak.parts.isEmpty();
-            if(isInside(eye, boxes, wasInside) || belowField(eye, master.cloakFieldBox(), wasInside))
+            if(showsBase(eye, camera, boxes, master.cloakFieldBox(), wasInside))
             {
                 //Inside it the base is there as always. So it is under a field: a field has no floor, and from below the
                 //hidden blocks showed the sky straight through the base.
@@ -501,18 +562,42 @@ public final class CloakHider
         return sides;
     }
 
+    /**
+     * Where the player (or who is looked through) sees from. In third person that is not where the camera is, which can
+     * be inside a cloak while they stand outside it.
+     */
+    public static Vec3 eye(Minecraft mc)
+    {
+        Camera camera = mc.gameRenderer.getMainCamera();
+        return camera.isDetached() && camera.getEntity() != null ? camera.getEntity().getEyePosition() : camera.getPosition();
+    }
+
+    /**
+     * Whether the base is there as always: if both the eye and the camera are inside the cloak (or right under a field),
+     * or both are below a field's bottom. Only one of them is not enough: with the back to a cloak's wall, the third
+     * person camera would show what the cloak hides.
+     */
+    private static boolean showsBase(Vec3 eye, Vec3 camera, List<AABB> boxes, @Nullable AABB field, boolean wasInside)
+    {
+        return isInside(eye, boxes, field, wasInside) && isInside(camera, boxes, field, wasInside)
+                || belowField(eye, field, wasInside) && belowField(camera, field, wasInside);
+    }
+
     /** Whether the eye is below a field's bottom (its walls and roof hide nothing from there). */
     private static boolean belowField(Vec3 eye, @Nullable AABB field, boolean wasInside)
     {
         return field != null && eye.y < field.minY + (wasInside ? INSIDE_MARGIN : -INSIDE_MARGIN);
     }
 
-    private static boolean isInside(Vec3 eye, List<AABB> boxes, boolean wasInside)
+    /** Whether the eye is inside a hidden part, or right under a field's. */
+    private static boolean isInside(Vec3 eye, List<AABB> boxes, @Nullable AABB field, boolean wasInside)
     {
         double margin = wasInside ? -INSIDE_MARGIN : INSIDE_MARGIN;
         for(AABB box : boxes)
         {
-            if(box.deflate(margin).contains(eye))
+            AABB inside = box.deflate(margin);
+            if(inside.contains(eye) || belowField(eye, field, wasInside)
+                    && eye.x >= inside.minX && eye.x < inside.maxX && eye.z >= inside.minZ && eye.z < inside.maxZ)
             {
                 return true;
             }

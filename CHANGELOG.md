@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.2+1.21.8
+
+Only the client needs this update. It works with servers on 1.4.0 and 1.4.1.
+
+### Fixed
+
+- **Finding a cloak field with F5** (issue 8): with your back to a cloak field, the third person camera could go through
+  its wall and show the hidden build and the field's blue grid. Once a field is fully on, they now stay hidden until you
+  go inside yourself.
+- Hidden blocks no longer stop the third person camera of a player outside the field, and no longer get an outline when
+  only the camera is inside.
+- The same camera check is fixed for cloaked builds on Xaero's maps and JourneyMap.
+
 ## 1.4.1+1.21.8
 
 Works together with 1.4.0: client and server do not both need to update. The client has the fixes, the Create Fly

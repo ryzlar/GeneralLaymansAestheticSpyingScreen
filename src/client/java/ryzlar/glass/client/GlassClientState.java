@@ -462,15 +462,16 @@ public final class GlassClientState implements GlassClientBridge
     }
 
     /**
-     * True if this block lies in the part of the world a cloak hides, and the eye is outside it: its selection outline
-     * would give the cloak away.
+     * True if this block lies in the part of the world a cloak hides, and the camera or the player's eye is outside it
+     * (in third person, only one of them can be): its selection outline would give the cloak away.
      */
-    public boolean isHiddenByCloak(BlockPos pos, Vec3 eye)
+    public boolean isHiddenByCloak(BlockPos pos, Vec3 camera)
     {
         if(!ryzlar.glass.client.render.ViewBackend.current().drawsViews())
         {
             return false; //cloaks are not drawn with this renderer, so nothing is hidden
         }
+        Vec3 eye = ryzlar.glass.client.render.CloakHider.eye(Minecraft.getInstance());
         for(TerminalPlacement placement : terminalPlacements.values())
         {
             if(!placement.cloak || !placement.isValid())
@@ -479,7 +480,7 @@ public final class GlassClientState implements GlassClientBridge
             }
             for(TerminalPlacement side : placement.cloakSides())
             {
-                if(side.hides(pos) && !side.contains(eye))
+                if(side.hides(pos) && !(side.contains(camera) && side.contains(eye)))
                 {
                     return true;
                 }

@@ -145,6 +145,11 @@ public class GlassClientGameTest implements FabricClientGameTest
             fieldWalk(singleplayer, context, server);
             return;
         }
+        if("thirdperson".equals(System.getenv("GLASS_TEST_ONLY")))
+        {
+            thirdPerson(singleplayer, context, server);
+            return;
+        }
         if("screens".equals(System.getenv("GLASS_TEST_ONLY")))
         {
             screens(singleplayer, context, server);
@@ -819,6 +824,89 @@ public class GlassClientGameTest implements FabricClientGameTest
     }
 
     /**
+     * GLASS_TEST_ONLY=thirdperson: just outside the field's south wall (z = 47) with the back to it, so the third person
+     * camera is inside. The build must stay hidden, and must not stop the camera. From inside, the build is there and
+     * stops the camera as always.
+     */
+    private static void thirdPerson(TestSingleplayerContext singleplayer, ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("gamemode creative @p");
+        context.runOnClient(mc -> mc.options.hideGui = true);
+        server.runCommand("setblock -66 -61 50 minecraft:redstone_block");
+        server.runCommand("tp @p -57.5 -60 48.5 0 0");
+        context.waitTicks(100);
+        settle(singleplayer, context);
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        java.util.function.Consumer<String> shot = name -> {
+            context.waitTicks(40);
+            context.takeScreenshot("thirdperson_" + name);
+            System.out.println("[thirdperson] " + name + ": " + context.computeOnClient(mc -> "camera "
+                    + mc.gameRenderer.getMainCamera().getPosition() + " hides " + ryzlar.glass.client.render.CloakHider.hidesAnything()));
+        };
+        java.util.function.BooleanSupplier hidden = () -> context.computeOnClient(mc -> ryzlar.glass.client.render.CloakHider.hidesAnything());
+        java.util.function.DoubleSupplier away = () -> context.computeOnClient(mc ->
+                mc.gameRenderer.getMainCamera().getPosition().distanceTo(mc.player.getEyePosition()));
+
+        shot.accept("1p_out");
+        if(!hidden.getAsBoolean())
+        {
+            wrong.add("first person outside: the build shows");
+        }
+        context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        shot.accept("back");
+        if(!hidden.getAsBoolean())
+        {
+            wrong.add("camera inside, player outside: the build shows");
+        }
+        java.util.function.BooleanSupplier outline = () -> !context.computeOnClient(mc -> ryzlar.glass.client.GlassClientState.INSTANCE
+                .isHiddenByCloak(new BlockPos(-58, -60, 45), mc.gameRenderer.getMainCamera().getPosition()));
+        if(outline.getAsBoolean())
+        {
+            wrong.add("camera inside, player outside: hidden blocks have an outline");
+        }
+        //A hidden wall right behind the player: it must not stop the camera.
+        server.runCommand("fill -59 -60 46 -56 -56 46 minecraft:gold_block");
+        shot.accept("back_wall");
+        if(!hidden.getAsBoolean() || away.getAsDouble() < 3.5D)
+        {
+            wrong.add("a hidden wall shows or stops the camera (it is " + away.getAsDouble() + " away)");
+        }
+        //Looking up from outside, the camera goes down: the made-up ground must stop it, even where the real ground is dug out.
+        server.runCommand("fill -59 -64 43 -56 -61 46 minecraft:air");
+        server.runCommand("tp @p -57.5 -60 48.5 0 -40");
+        shot.accept("back_up");
+        double y = context.computeOnClient(mc -> mc.gameRenderer.getMainCamera().getPosition().y);
+        if(!hidden.getAsBoolean() || y < -60.1D)
+        {
+            wrong.add("the camera is in the made-up ground (y " + y + ")");
+        }
+        //Inside, with the gold wall behind: the build shows, and stops the camera.
+        server.runCommand("fill -59 -61 43 -56 -61 46 minecraft:grass_block");
+        server.runCommand("tp @p -57.5 -60 45 180 0");
+        shot.accept("inside");
+        if(!outline.getAsBoolean())
+        {
+            wrong.add("inside: no outline");
+        }
+        if(hidden.getAsBoolean() || away.getAsDouble() > 2D)
+        {
+            wrong.add("inside: the build is hidden or does not stop the camera (it is " + away.getAsDouble() + " away)");
+        }
+        //Out again without the wall, in third person all along.
+        server.runCommand("tp @p -57.5 -60 48.5 0 0");
+        shot.accept("out_again");
+        if(!hidden.getAsBoolean())
+        {
+            wrong.add("gone out in third person: the build shows");
+        }
+        context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        if(!wrong.isEmpty())
+        {
+            throw new AssertionError(String.join("; ", wrong));
+        }
+    }
+
+    /**
      * GLASS_TEST_ONLY=fieldwalk: walking through the field's south wall (z = 47) without a shader pack. A villager
      * standing half through it, seen from outside: cut off at the wall, with nano pixels round it. The player walking
      * through in third person (cut off at the wall), then in first person (nano pixels round them), the build coming
@@ -1185,7 +1273,8 @@ public class GlassClientGameTest implements FabricClientGameTest
                     || "minimap".equals(System.getenv("GLASS_TEST_ONLY")) || "fieldwalk".equals(System.getenv("GLASS_TEST_ONLY"))
                     || "screens".equals(System.getenv("GLASS_TEST_ONLY")) || "fieldposts".equals(System.getenv("GLASS_TEST_ONLY"))
                     || "worldmap".equals(System.getenv("GLASS_TEST_ONLY")) || "mapposts".equals(System.getenv("GLASS_TEST_ONLY"))
-                    || "userbuild".equals(System.getenv("GLASS_TEST_ONLY")) || "journeymap".equals(System.getenv("GLASS_TEST_ONLY")))
+                    || "userbuild".equals(System.getenv("GLASS_TEST_ONLY")) || "journeymap".equals(System.getenv("GLASS_TEST_ONLY"))
+                    || "thirdperson".equals(System.getenv("GLASS_TEST_ONLY")))
             {
                 cloakOnly(singleplayer, context, server);
                 return;
